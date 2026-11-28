@@ -17,6 +17,13 @@
         retry: "Tentar novamente",
         releases: "Página de releases",
         close: "Fechar aviso",
+        copy: "Copiar",
+        copied: "Copiado",
+        failed: "Falhou",
+        nextAppImage: "Próximo passo — torne executável e rode:",
+        nextDeb: "Próximo passo — instale o pacote e prepare a interface (uma vez):",
+        nextZip: "Próximo passo — descompacte o .zip e abra SombreroFileSearch.exe (sem precisar de administrador).",
+        nextSha: "Próximo passo — na pasta do download, valide a integridade:",
       }
     : {
         started: "Download started",
@@ -25,6 +32,13 @@
         retry: "Try again",
         releases: "Releases page",
         close: "Dismiss notice",
+        copy: "Copy",
+        copied: "Copied",
+        failed: "Failed",
+        nextAppImage: "Next step — make it executable and run:",
+        nextDeb: "Next step — install the package and set up the GUI (once):",
+        nextZip: "Next step — unzip the archive and run SombreroFileSearch.exe (no admin rights needed).",
+        nextSha: "Next step — in your download folder, verify the file:",
       };
 
   // Subtle highlight on the Windows button when the visitor is on Windows.
@@ -41,22 +55,68 @@
     return pt ? val.replace(".", ",") : val;
   };
 
+  const safeAssetName = (name, fallback) =>
+    (typeof name === "string" && /^[A-Za-z0-9._-]+$/.test(name)) ? name : fallback;
+
+  const nextStepFor = (kind, asset) => {
+    if (kind === "AppImage") {
+      const f = safeAssetName(asset?.name, "Sombrero_File_Search-*.AppImage");
+      return { label: txt.nextAppImage, cmd: `chmod +x ${f} && ./${f}` };
+    }
+    if (kind === "deb") {
+      const f = safeAssetName(asset?.name, "sombrero-file-search_*_amd64.deb");
+      return { label: txt.nextDeb, cmd: `sudo apt install ./${f} && sombrero-file-search --setup-gui` };
+    }
+    if (kind === "zip") {
+      return { label: txt.nextZip, cmd: null };
+    }
+    if (kind === "sha256") {
+      return { label: txt.nextSha, cmd: "sha256sum -c SHA256SUMS --ignore-missing" };
+    }
+    return null;
+  };
+
+  const copyText = async (text) => {
+    try { await navigator.clipboard.writeText(text); return true; } catch (_) {}
+    const ta = document.createElement("textarea");
+    ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand("copy"); } catch (_) {}
+    ta.remove(); return ok;
+  };
+
+  const selectEl = (el) => {
+    try {
+      const r = document.createRange();
+      r.selectNodeContents(el);
+      const s = window.getSelection();
+      s.removeAllRanges(); s.addRange(r);
+    } catch (_) {}
+  };
+
   const byKind = { AppImage: null, deb: null, zip: null, sha256: null };
 
-  // Toast feedback on click: browsers do not expose cross-origin download completion,
-  // so confirm immediately that the download was triggered and offer a direct retry link.
+  // Toast feedback on click: confirms download started and shows the exact next-step command
+  // with a Copy button so visitors are never left at a dead end after downloading.
   let toastEl = null;
   let toastTimer = null;
+  let toastDuration = 12000;
   const hideToast = () => {
     if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
     if (toastEl) toastEl.hidden = true;
   };
-  const showToast = (asset, href) => {
+  const armTimer = (ms) => {
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, ms);
+  };
+  const showToast = (kind, asset, href) => {
     if (!toastEl) {
       toastEl = document.createElement("div");
       toastEl.className = "dl-toast";
       toastEl.setAttribute("role", "status");
       toastEl.setAttribute("aria-live", "polite");
+      toastEl.addEventListener("mouseenter", () => { if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; } });
+      toastEl.addEventListener("mouseleave", () => { if (!toastEl.hidden) armTimer(toastDuration); });
       document.body.appendChild(toastEl);
     }
     toastEl.replaceChildren();
@@ -75,6 +135,51 @@
       const sizeStr = fmtSize(asset.size);
       file.textContent = sizeStr ? `${asset.name} (${sizeStr})` : asset.name;
       body.appendChild(file);
+
+      const step = nextStepFor(kind, asset);
+      if (step) {
+        const nextWrap = document.createElement("div");
+        nextWrap.className = "dl-toast-next";
+
+        const nextLbl = document.createElement("span");
+        nextLbl.className = "dl-toast-next-lbl";
+        nextLbl.textContent = step.label;
+        nextWrap.appendChild(nextLbl);
+
+        if (step.cmd) {
+          const cmdRow = document.createElement("div");
+          cmdRow.className = "dl-toast-cmd";
+
+          const code = document.createElement("code");
+          code.textContent = step.cmd;
+
+          const copyBtn = document.createElement("button");
+          copyBtn.type = "button";
+          copyBtn.className = "dl-toast-copy";
+          copyBtn.textContent = txt.copy;
+          copyBtn.addEventListener("click", async () => {
+            copyBtn.classList.remove("ok", "err");
+            const ok = await copyText(step.cmd);
+            if (ok) {
+              copyBtn.textContent = txt.copied;
+              copyBtn.classList.add("ok");
+            } else {
+              selectEl(code);
+              copyBtn.textContent = txt.failed;
+              copyBtn.classList.add("err");
+            }
+            armTimer(12000);
+            setTimeout(() => {
+              copyBtn.textContent = txt.copy;
+              copyBtn.classList.remove("ok", "err");
+            }, 2000);
+          });
+
+          cmdRow.append(code, copyBtn);
+          nextWrap.appendChild(cmdRow);
+        }
+        body.appendChild(nextWrap);
+      }
 
       const help = document.createElement("span");
       help.className = "dl-toast-hint";
@@ -107,19 +212,20 @@
     toastEl.append(body, close);
     toastEl.hidden = false;
 
-    if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(hideToast, 12000);
+    toastDuration = (asset && nextStepFor(kind, asset)?.cmd) ? 24000 : 12000;
+    armTimer(toastDuration);
   };
 
   for (const a of document.querySelectorAll("[data-dl]")) {
     a.addEventListener("click", (e) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-      const asset = byKind[a.dataset.dl] || null;
+      const kind = a.dataset.dl;
+      const asset = byKind[kind] || null;
       if (a.classList.contains("btn")) {
         a.classList.add("is-downloading");
         setTimeout(() => a.classList.remove("is-downloading"), 3500);
       }
-      showToast(asset, a.href);
+      showToast(kind, asset, a.href);
     });
   }
 
