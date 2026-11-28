@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sombrero File Search — Buscador de arquivos e conteúdo ao vivo para Linux</title>
-<meta name="description" content="O buscador de arquivos sem índice mais completo do Linux: por nome, por conteúdo, booleana e dentro de documentos. Ao vivo e honesto: quando não conseguiu olhar em algum lugar, ele avisa.">
+<meta name="description" content="Busca de arquivos sem índice para Linux: por nome, conteúdo, expressões booleanas e dentro de documentos — sempre ao vivo. Quando não conseguiu olhar em algum lugar, ele avisa.">
 <link rel="canonical" href="https://sombrerofilesearch.com/pt-br/">
 <link rel="alternate" hreflang="en" href="https://sombrerofilesearch.com/">
 <link rel="alternate" hreflang="pt-BR" href="https://sombrerofilesearch.com/pt-br/">
@@ -39,7 +39,7 @@
   "url": "https://sombrerofilesearch.com/pt-br/",
   "downloadUrl": "https://github.com/Thiopental1976/sombrero-file-search/releases/latest",
   "codeRepository": "https://github.com/Thiopental1976/sombrero-file-search",
-  "description": "O buscador de arquivos sem índice mais completo do Linux: por nome, por conteúdo, booleana e dentro de documentos. Ao vivo e honesto: quando não conseguiu olhar em algum lugar, ele avisa.",
+  "description": "Busca de arquivos sem índice para Linux: por nome, conteúdo, expressões booleanas e dentro de documentos — sempre ao vivo. Quando não conseguiu olhar em algum lugar, ele avisa.",
   "offers": {
     "@type": "Offer",
     "price": "0",
@@ -82,22 +82,16 @@
 
 <main id="main">
 <section class="hero">
-  <div class="wrap hero-grid">
-    <div class="hero-copy">
-      <img class="hero-icon" src="../assets/icon_256.png" alt="Ícone do Sombrero File Search" width="60" height="60">
-      <h1>Ache todo arquivo. Saiba quando não deu.</h1>
-      <p class="lead">O buscador de arquivos sem índice mais completo do Linux: por nome, por conteúdo, booleana e dentro de documentos, sempre ao vivo. <em>Quando não conseguiu olhar em algum lugar, ele avisa.</em></p>
-      <div class="cta">
-        <a class="btn btn-main" data-dl="AppImage" href="https://github.com/Thiopental1976/sombrero-file-search/releases/latest">Baixar AppImage <small data-ver data-size="AppImage">1.5.0</small></a>
-        <a class="btn btn-ghost" data-dl="deb" href="https://github.com/Thiopental1976/sombrero-file-search/releases/latest">.deb · Debian / Ubuntu / Mint <span class="badge badge-step">+ 1 passo</span> <small data-size="deb"></small></a>
-        <a class="btn btn-ghost btn-win" data-dl="zip" href="https://github.com/Thiopental1976/sombrero-file-search/releases/latest">Windows .zip <span class="badge">Beta</span> <small data-size="zip"></small></a>
-        <p class="cta-note">Software livre, GPL-3.0-ou-posterior. O AppImage roda em qualquer distro Linux, sem instalar nada · <a href="#instalar">comandos de instalação</a> · <a href="https://github.com/Thiopental1976/sombrero-file-search/releases/latest">notas da versão</a>.</p>
-      </div>
+  <div class="wrap">
+    <img class="hero-icon" src="../assets/icon_256.png" alt="Ícone do Sombrero File Search" width="56" height="56">
+    <h1>Ache todo arquivo. Saiba quando não deu.</h1>
+    <p class="lead">Busca de arquivos sem índice para Linux: por nome, conteúdo, expressões booleanas e dentro de documentos — sempre ao vivo. <em>Quando não conseguiu olhar em algum lugar, ele avisa.</em></p>
+    <div class="cta">
+      <a class="btn btn-main" data-dl="AppImage" href="https://github.com/Thiopental1976/sombrero-file-search/releases/latest">Baixar AppImage <small data-ver data-size="AppImage">1.5.0</small></a>
+      <a class="btn btn-ghost" data-dl="deb" href="https://github.com/Thiopental1976/sombrero-file-search/releases/latest">.deb · Debian / Ubuntu / Mint <span class="badge badge-step">+ 1 passo</span> <small data-size="deb"></small></a>
+      <a class="btn btn-ghost btn-win" data-dl="zip" href="https://github.com/Thiopental1976/sombrero-file-search/releases/latest">Windows .zip <span class="badge">Beta</span> <small data-size="zip"></small></a>
+      <p class="cta-note">Software livre, GPL-3.0-ou-posterior. O AppImage roda em qualquer distro Linux, sem instalar nada · <a href="#instalar">comandos de instalação</a> · <a href="https://github.com/Thiopental1976/sombrero-file-search/releases/latest">notas da versão</a>.</p>
     </div>
-    <a class="hero-proof" href="#demo">
-      <img src="../assets/demo_wide_poster.jpg" width="1280" height="800" alt="Sombrero File Search v1.5.0 com quatro discos concluídos, resultados e prévia de radiografia" fetchpriority="high">
-      <span class="hero-proof-cap">v1.5.0 · 4 discos ao vivo · prévia integrada · <strong>ver demo ↓</strong></span>
-    </a>
   </div>
 </section>
 
@@ -183,7 +177,7 @@
     <div class="bignum" aria-label="De 1094 segundos para 80 segundos">
       <span class="from">1 094 s</span><span class="arrow">→</span><span class="to">80 s</span>
     </div>
-    <p class="muted">A mesma busca num acervo de 10 montagens: um processo só com 24 threads, contra um processo por disco.</p>
+    <p class="muted">Mesma busca em 10 montagens com cache frio: 1 processo / 24 threads (1 094 s) contra 1 processo por disco (80 s).</p>
     <div class="tbl">
       <table>
         <thead><tr><th>Disco / operação</th><th>1 thread</th><th>4 threads</th><th>Todas (24)</th><th>Política</th></tr></thead>
@@ -207,8 +201,8 @@
       <div class="feat"><span class="tag">Nome + conteúdo</span><p>Glob ou regex, texto simples ou regex, com destaque na prévia.</p></div>
       <div class="feat"><span class="tag">Prévia de mídia</span><p>Imagens e player de áudio e vídeo ao lado dos resultados: à direita numa janela larga, embaixo numa janela alta.</p></div>
       <div class="feat"><span class="tag">Buscas em sequência</span><p>Uma busca por aba. Cada disco passa para a busca seguinte assim que termina a anterior. Buscas salvas, histórico, exportação CSV/JSON.</p></div>
-      <div class="feat"><span class="tag">Cópia segura</span><p>Nunca move nem apaga. Confere espaço livre, limites do FAT32 e nomes proibidos antes de gravar.</p></div>
-      <div class="feat"><span class="tag">Duplicatas</span><p>Acha grupos idênticos byte a byte e nunca apaga. Qual cópia sai é decisão sua.</p></div>
+      <div class="feat"><span class="tag">Cópia segura</span><p>Confere espaço livre, limites do FAT32 e nomes proibidos antes de gravar a cópia.</p></div>
+      <div class="feat"><span class="tag">Duplicatas</span><p>Acha grupos idênticos byte a byte, mesmo entre discos, e exporta em CSV ou JSON.</p></div>
       <div class="feat"><span class="tag">CLI equivalente</span><p>O mesmo motor. <code>--print0</code> para pipelines, <code>--json</code> para scripts, <code>--nice-io</code> para o cron.</p></div>
     </div>
   </div>
@@ -318,7 +312,7 @@
     <h2>Ele busca. Não gerencia os seus arquivos.</h2>
     <p>O Sombrero não é um gerenciador de arquivos. Não tem botão de mover, renomear ou apagar, então nenhuma busca pode custar os seus dados.</p>
     <div class="safe-grid">
-      <div class="safe-item"><h3>Nunca move nem apaga</h3><p>Não existe mover, renomear ou apagar em lugar nenhum do programa. As decisões sobre os seus arquivos ficam no seu gerenciador de arquivos, com você.</p></div>
+      <div class="safe-item"><h3>Sem ações destrutivas</h3><p>Decisões de mover, renomear ou apagar ficam sempre no seu gerenciador de arquivos, com você.</p></div>
       <div class="safe-item"><h3>A cópia não toca no original</h3><p>Copiar só cria arquivos novos. A origem nunca é alterada, e um arquivo que já existe no destino é pulado, a não ser que você escolha sobrescrever.</p></div>
       <div class="safe-item"><h3>Duplicatas: mostra, nunca remove</h3><p>Acha as cópias idênticas byte a byte e lista. Qual delas sai é decisão sua, tomada em outro lugar.</p></div>
     </div>

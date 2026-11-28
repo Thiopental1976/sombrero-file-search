@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sombrero File Search — Live, index-free file &amp; content search for Linux</title>
-<meta name="description" content="The most complete index-free file search for Linux: by name, by content, boolean and inside documents. Live and honest: when it could not look somewhere, it says so.">
+<meta name="description" content="Index-free file search for Linux: by name, content, boolean expressions and inside documents — always live. When it could not look somewhere, it says so.">
 <link rel="canonical" href="https://sombrerofilesearch.com/">
 <link rel="alternate" hreflang="en" href="https://sombrerofilesearch.com/">
 <link rel="alternate" hreflang="pt-BR" href="https://sombrerofilesearch.com/pt-br/">
@@ -38,7 +38,7 @@
   "url": "https://sombrerofilesearch.com/",
   "downloadUrl": "https://github.com/Thiopental1976/sombrero-file-search/releases/latest",
   "codeRepository": "https://github.com/Thiopental1976/sombrero-file-search",
-  "description": "The most complete index-free file search for Linux: by name, by content, boolean and inside documents. Live and honest: when it could not look somewhere, it says so.",
+  "description": "Index-free file search for Linux: by name, content, boolean expressions and inside documents — always live. When it could not look somewhere, it says so.",
   "offers": {
     "@type": "Offer",
     "price": "0",
@@ -81,22 +81,16 @@
 
 <main id="main">
 <section class="hero">
-  <div class="wrap hero-grid">
-    <div class="hero-copy">
-      <img class="hero-icon" src="assets/icon_256.png" alt="Sombrero File Search icon" width="60" height="60">
-      <h1>Find every file. Know when you can’t.</h1>
-      <p class="lead">The most complete index-free file search for Linux: by name, by content, boolean and inside documents, always live. <em>When it could not look somewhere, it says so.</em></p>
-      <div class="cta">
-        <a class="btn btn-main" data-dl="AppImage" href="https://github.com/Thiopental1976/sombrero-file-search/releases/latest">Download AppImage <small data-ver data-size="AppImage">1.5.0</small></a>
-        <a class="btn btn-ghost" data-dl="deb" href="https://github.com/Thiopental1976/sombrero-file-search/releases/latest">.deb · Debian / Ubuntu / Mint <span class="badge badge-step">+ 1 setup step</span> <small data-size="deb"></small></a>
-        <a class="btn btn-ghost btn-win" data-dl="zip" href="https://github.com/Thiopental1976/sombrero-file-search/releases/latest">Windows .zip <span class="badge">Beta</span> <small data-size="zip"></small></a>
-        <p class="cta-note">Free software, GPL-3.0-or-later. AppImage runs on any Linux distro with nothing to install · <a href="#install">install commands</a> · <a href="https://github.com/Thiopental1976/sombrero-file-search/releases/latest">release notes</a>.</p>
-      </div>
+  <div class="wrap">
+    <img class="hero-icon" src="assets/icon_256.png" alt="Sombrero File Search icon" width="56" height="56">
+    <h1>Find every file. Know when you can’t.</h1>
+    <p class="lead">Index-free file search for Linux: by name, content, boolean expressions and inside documents — always live. <em>When it could not look somewhere, it says so.</em></p>
+    <div class="cta">
+      <a class="btn btn-main" data-dl="AppImage" href="https://github.com/Thiopental1976/sombrero-file-search/releases/latest">Download AppImage <small data-ver data-size="AppImage">1.5.0</small></a>
+      <a class="btn btn-ghost" data-dl="deb" href="https://github.com/Thiopental1976/sombrero-file-search/releases/latest">.deb · Debian / Ubuntu / Mint <span class="badge badge-step">+ 1 setup step</span> <small data-size="deb"></small></a>
+      <a class="btn btn-ghost btn-win" data-dl="zip" href="https://github.com/Thiopental1976/sombrero-file-search/releases/latest">Windows .zip <span class="badge">Beta</span> <small data-size="zip"></small></a>
+      <p class="cta-note">Free software, GPL-3.0-or-later. AppImage runs on any Linux distro with nothing to install · <a href="#install">install commands</a> · <a href="https://github.com/Thiopental1976/sombrero-file-search/releases/latest">release notes</a>.</p>
     </div>
-    <a class="hero-proof" href="#demo">
-      <img src="assets/demo_wide_poster.jpg" width="1280" height="800" alt="Sombrero File Search v1.5.0 showing four disks completed, search results and an X-ray preview" fetchpriority="high">
-      <span class="hero-proof-cap">v1.5.0 · 4 disks live · media preview · <strong>watch demo ↓</strong></span>
-    </a>
   </div>
 </section>
 
@@ -181,7 +175,7 @@
     <div class="bignum" aria-label="From 1094 seconds to 80 seconds">
       <span class="from">1 094 s</span><span class="arrow">→</span><span class="to">80 s</span>
     </div>
-    <p class="muted">Same search over a 10-mount archive: a single process with 24 threads, against one process per disk.</p>
+    <p class="muted">Same cold-cache search across 10 mounts: 1 process / 24 threads (1 094 s) vs. 1 process per disk (80 s).</p>
     <div class="tbl">
       <table>
         <thead><tr><th>Disk / operation</th><th>1 thread</th><th>4 threads</th><th>Full pool (24)</th><th>Policy</th></tr></thead>
@@ -205,8 +199,8 @@
       <div class="feat"><span class="tag">Name + content</span><p>Glob or regex, plain text or regex, highlighted in the preview.</p></div>
       <div class="feat"><span class="tag">Media preview</span><p>Images and an audio/video player beside the results: on the right in a wide window, below in a tall one.</p></div>
       <div class="feat"><span class="tag">Searches in a row</span><p>One search per tab. Each disk moves on to the next search the moment it finishes the previous one. Saved searches, history, CSV/JSON export.</p></div>
-      <div class="feat"><span class="tag">Safe copy</span><p>Never moves or deletes. Checks free space, FAT32 limits and illegal names before writing.</p></div>
-      <div class="feat"><span class="tag">Duplicates</span><p>Finds byte-identical groups and never deletes. Which copy goes is your call.</p></div>
+      <div class="feat"><span class="tag">Safe copy</span><p>Checks free space, FAT32 limits and illegal names before writing a copy.</p></div>
+      <div class="feat"><span class="tag">Duplicates</span><p>Finds byte-identical groups, even across disks, and exports them to CSV or JSON.</p></div>
       <div class="feat"><span class="tag">Matching CLI</span><p>Same engine. <code>--print0</code> for pipelines, <code>--json</code> for scripts, <code>--nice-io</code> for cron.</p></div>
     </div>
   </div>
@@ -316,7 +310,7 @@
     <h2>It searches. It does not manage your files.</h2>
     <p>Sombrero is not a file manager. It has no button to move, rename or delete anything, so a search can never cost you data.</p>
     <div class="safe-grid">
-      <div class="safe-item"><h3>Never moves or deletes</h3><p>There is no move, rename or delete anywhere in the program. Decisions about your files stay in your file manager, with you.</p></div>
+      <div class="safe-item"><h3>No destructive actions</h3><p>Decisions about moving, renaming or removing files stay in your file manager, with you.</p></div>
       <div class="safe-item"><h3>Copies leave the original alone</h3><p>Copying only creates new files. The source is never touched, and an existing file at the destination is skipped unless you choose to overwrite it.</p></div>
       <div class="safe-item"><h3>Duplicates, shown, never removed</h3><p>It finds byte-identical copies and lists them. Which one goes is your call, made somewhere else.</p></div>
     </div>
