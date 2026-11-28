@@ -160,33 +160,48 @@
     });
   }
 
-  // View tabs: desktop starts on 1:1 Results zoom (610 KB, sharp text without enlarging);
-  // phone starts on Portrait. Only the active tab plays, avoiding unnecessary downloads.
+  // View tabs: desktop starts on 1:1 Results zoom (640 KB, sharp text, starts mid-search);
+  // phone starts on Portrait. Only the active tab plays — and only while the demo is on screen.
   const tabBar = figure?.querySelector(".demo-tabs");
   const tabs = [...(figure?.querySelectorAll("[data-demo-tab]") || [])];
   const panels = [...(figure?.querySelectorAll("[data-demo-panel]") || [])];
   if (tabBar && tabs.length && panels.length) {
     tabBar.hidden = false;
-    const activate = (which) => {
-      for (const t of tabs) {
-        t.setAttribute("aria-selected", String(t.dataset.demoTab === which));
-      }
+    let activeKey = phone.matches ? "tall" : "zoom";
+    let inView = typeof IntersectionObserver !== "function";
+    const syncPlayback = () => {
       for (const p of panels) {
-        const active = p.dataset.demoPanel === which;
-        p.hidden = !active;
+        const active = p.dataset.demoPanel === activeKey;
         const v = p.querySelector("video");
         if (!v) continue;
-        if (active) {
-          if (!calmo && !userPaused) v.play().catch(() => {});
+        if (active && inView && !calmo && !userPaused) {
+          v.play().catch(() => {});
         } else {
           v.pause();
         }
       }
     };
+    const activate = (which) => {
+      activeKey = which;
+      for (const t of tabs) {
+        t.setAttribute("aria-selected", String(t.dataset.demoTab === which));
+      }
+      for (const p of panels) {
+        p.hidden = p.dataset.demoPanel !== which;
+      }
+      syncPlayback();
+    };
     for (const t of tabs) {
-      t.addEventListener("click", () => activate(t.dataset.demoTab));
+      t.addEventListener("click", () => { inView = true; activate(t.dataset.demoTab); });
     }
-    activate(phone.matches ? "tall" : "zoom");
+    if (typeof IntersectionObserver === "function" && figure) {
+      const io = new IntersectionObserver((entries) => {
+        inView = entries.some(e => e.isIntersecting);
+        syncPlayback();
+      }, { threshold: 0.15 });
+      io.observe(figure);
+    }
+    activate(activeKey);
   }
 
   document.addEventListener("fullscreenchange", () => {
