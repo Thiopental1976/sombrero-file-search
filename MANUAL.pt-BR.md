@@ -292,7 +292,7 @@ sfs ~ -n '*.md' -l 2>/dev/null | fzf
 
 | | quando usar | GUI |
 |---|---|---|
-| **AppImage** | qualquer distro, nada a instalar (Python + PySide6 + `rg` + `fd` + `rga` embutidos) | sim |
+| **AppImage** | qualquer distro desktop com glibc ≥ 2.34, nada a instalar (Python + PySide6 + `rg` + `fd` + `rga` + as bibliotecas xcb-util que o Qt exige, embutidos) | sim |
 | **.deb** | Debian/Ubuntu/Mint, integrado ao apt | precisa de PySide6 (`--setup-gui`) e de `libgl1` em sistemas mínimos |
 | **install.sh** | qualquer distro, instala no `~`, sem root | usa o do sistema ou cria um venv |
 

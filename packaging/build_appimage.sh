@@ -7,6 +7,8 @@
 #
 #   .deb      -> magro, integra com o apt, GUI depende do PySide6 do usuário
 #   AppImage  -> gordo (~200 MB), traz Python, PySide6, rg e fd dentro; não depende de nada
+#                além da base gráfica que todo desktop X11/Wayland tem (libxcb, libX11,
+#                libxkbcommon, libGL)
 #
 # rg e fd EMBUTIDOS (09/09/2026, decisão do Rodrigo): sem eles o motor cai no
 # fallback Python, que é serial e não recebe nada do particionamento por disco —
@@ -61,6 +63,27 @@ EMOJIURL="https://github.com/mozilla/twemoji-colr/releases/download/$EMOJIV/Twem
 EMOJILIC="https://raw.githubusercontent.com/mozilla/twemoji-colr/$EMOJIV/LICENSE.md"
 EMOJISHA="6d90152ee0d29e82fe2a87793af5aa4b7ad13e6538360889e141e81ed299ee8e"
 
+# Bibliotecas xcb-util EMBUTIDAS (09/12/2026, 1.5.1): desde o Qt 6.5 o plugin xcb
+# exige a libxcb-cursor.so.0, que Mint/Ubuntu recém-instalados NÃO têm — o 1.5.0
+# abria a CLI mas a GUI caía com core dump ("could not load the Qt platform
+# plugin xcb"). O libQt6XcbQpa tem RUNPATH $ORIGIN e lista estas seis como NEEDED
+# diretas, então basta pô-las ao lado dele em Qt/lib: nada de LD_LIBRARY_PATH,
+# que vazaria para os programas que o SFS abre. Ficam DE FORA as da base do X
+# (libxcb, -render, -shm, -randr..., libX11, libxkbcommon): todo desktop tem, e
+# embutir uma libxcb diferente da do servidor só cria problema.
+# Fonte: Ubuntu 22.04 (jammy). O Qt do wheel já exige glibc >= 2.34, então
+# jammy (2.35) é o piso realista; libs de distro mais nova trairiam esse piso.
+# sha256 conferidos contra o índice ASSINADO do jammy (InRelease → Packages).
+XCBPOOL="http://archive.ubuntu.com/ubuntu/pool"
+XCBDEBS=(
+  "universe/x/xcb-util-cursor/libxcb-cursor0_0.1.1-4ubuntu1_amd64.deb c9b5d1ad4af57397b1bd77e0a92750e34419def134c0282a0836ae9efc07cf64"
+  "main/x/xcb-util-image/libxcb-image0_0.4.0-2_amd64.deb b52babc3b4f2aa5241cac3a7888ce3b37d25a7f18867cae180e8cd11ec945cb9"
+  "main/x/xcb-util-renderutil/libxcb-render-util0_0.3.9-1build3_amd64.deb f87659a2369430ed2acb1cdae54a06fa9d60727a6545594e213173ddb4377727"
+  "main/x/xcb-util/libxcb-util1_0.4.0-1build2_amd64.deb 237d51a378b93c1669ff193084ebeb6422fe1e2ea96c2e9a0099eac40992a345"
+  "main/x/xcb-util-wm/libxcb-icccm4_0.4.1-1.1build2_amd64.deb 4dfe14a0ce681b823b740dabb3de84b3ce0958c9a404af61823b11f64047b0ef"
+  "main/x/xcb-util-keysyms/libxcb-keysyms1_0.4.0-1build3_amd64.deb 1d62f96a793cc1aa0df860de3f7d83edea2fa461d97e2b3d4d7f7e7a10e55f42"
+)
+
 say() { printf '\033[1;36m%s\033[0m\n' "$*"; }
 ok()  { printf '  \033[32m✓\033[0m %s\n' "$*"; }
 wn()  { printf '  \033[33m!\033[0m %s\n' "$*"; }
@@ -84,6 +107,13 @@ fetch "$FDURL" "$CACHE/fd-$FDV.tar.gz"
 fetch "$RGAURL" "$CACHE/rga-$RGAV-x86_64-unknown-linux-musl.tar.gz"
 fetch "$EMOJIURL" "$CACHE/TwemojiMozilla-$EMOJIV.ttf"
 fetch "$EMOJILIC" "$CACHE/TwemojiMozilla-$EMOJIV-LICENSE.md"
+for ent in "${XCBDEBS[@]}"; do
+  rel="${ent% *}"; sha="${ent#* }"; deb="$CACHE/$(basename "$rel")"
+  fetch "$XCBPOOL/$rel" "$deb"
+  # O pool é http: quem garante o conteúdo é o sha256, não o transporte.
+  echo "$sha  $deb" | sha256sum -c --quiet - \
+    || { rm -f "$deb"; echo "sha256 de $(basename "$deb") não confere" >&2; exit 1; }
+done
 # pdftotext estático: compilado uma vez por versão da poppler e guardado no cache
 POPPLER_V="$(sed -n 's/^POPPLER_V="\(.*\)"$/\1/p' "$SRC/packaging/build_pdftotext_static.sh")"
 PDFT="$CACHE/pdftotext-poppler-$POPPLER_V"
@@ -123,6 +153,34 @@ for mod in Qt3D QtCharts QtDataVis QtQuick QtQml QtWebSockets QtWebChannel \
            QtTest QtPositioning QtLocation QtTextToSpeech; do
   rm -rf "$pyside_dir"/${mod}* "$pyside_dir"/Qt/lib/libQt6${mod#Qt}* 2>/dev/null || true
 done
+# xcb-util ao lado do libQt6XcbQpa (ver XCBDEBS lá em cima).
+mkdir -p "$appdir/usr/lib/$APP/licenses"
+for ent in "${XCBDEBS[@]}"; do
+  rel="${ent% *}"; tmp="$(mktemp -d)"
+  dpkg-deb -x "$CACHE/$(basename "$rel")" "$tmp"
+  for so in "$tmp"/usr/lib/x86_64-linux-gnu/libxcb-*.so.*; do
+    [ -L "$so" ] && continue                      # o .so.N é symlink para o .so.N.M.K
+    install -m 644 "$so" "$pyside_dir/Qt/lib/"
+  done
+  for ln in "$tmp"/usr/lib/x86_64-linux-gnu/libxcb-*.so.*; do
+    [ -L "$ln" ] && ln -sf "$(readlink "$ln")" "$pyside_dir/Qt/lib/$(basename "$ln")"
+  done
+  pkg="$(basename "$rel" | cut -d_ -f1)"
+  install -m 644 "$tmp/usr/share/doc/$pkg/copyright" "$appdir/usr/lib/$APP/licenses/$pkg-copyright"
+  rm -rf "$tmp"
+done
+# Portão: o plugin xcb não pode ter dependência "not found" NESTA máquina, e a
+# libxcb-cursor tem de resolver para a cópia EMBUTIDA (se resolvesse para a do
+# sistema, o teste passaria por engano num host que a tem instalada).
+qxcb="$pyside_dir/Qt/plugins/platforms/libqxcb.so"
+if ldd "$qxcb" | grep -q 'not found'; then
+  echo "plugin xcb com dependência faltando:" >&2; ldd "$qxcb" | grep 'not found' >&2; exit 1
+fi
+# (o ldd imprime o caminho via RUNPATH, ".../platforms/../../lib/", por isso
+# o teste é "dentro do AppDir", não um caminho exato)
+ldd "$qxcb" | grep 'libxcb-cursor.so.0 =>' | grep -qF "$appdir/" \
+  || { echo "libxcb-cursor não resolve para a cópia embutida" >&2; ldd "$qxcb" | grep cursor >&2; exit 1; }
+ok "xcb-util embutidas; plugin xcb sem dependência faltando"
 find "$appdir/usr/lib/python" -name '__pycache__' -prune -exec rm -rf {} + 2>/dev/null || true
 find "$appdir/usr/lib/python" -name 'tests' -path '*/lib/python3*' -prune -exec rm -rf {} + 2>/dev/null || true
 
@@ -187,6 +245,11 @@ install -m 644 "$PDFT/poppler-COPYING" "$appdir/usr/lib/$APP/licenses/poppler-CO
 install -m 644 "$CACHE/TwemojiMozilla-$EMOJIV.ttf" "$appdir/usr/lib/$APP/assets/TwemojiMozilla.ttf"
 install -m 644 "$CACHE/TwemojiMozilla-$EMOJIV-LICENSE.md" "$appdir/usr/lib/$APP/licenses/TwemojiMozilla-LICENSE.md"
 cat > "$appdir/usr/lib/$APP/licenses/README" <<EOF
+The libxcb-cursor, -image, -render-util, -util, -icccm and -keysyms
+libraries next to PySide6's Qt/lib are unmodified Ubuntu 22.04 (jammy)
+binaries of the X.Org xcb-util packages (MIT/X11 license; the Debian
+copyright files are alongside as <package>-copyright).
+
 usr/bin/rga and usr/bin/rga-preproc are unmodified release binaries of
 ripgrep-all $RGAV (AGPL-3.0-or-later, license text alongside).
 Source code of this exact version:
@@ -222,6 +285,20 @@ export PATH="$PATH:$HERE/usr/bin"
 case "${1:-}" in
   --cli|cli) shift; exec "$PY" "$APPDIR_LIB/lfs/cli.py" "$@" ;;
 esac
+# Pré-teste da GUI (1.5.1): se o plugin xcb tiver biblioteca faltando, explicar
+# em vez de deixar o Qt cair com core dump. Só em X11 (em Wayland o Qt usa o
+# plugin wayland) e só se houver ldd; qualquer dúvida segue em frente.
+if [ -z "${WAYLAND_DISPLAY:-}" ] && [ -z "${QT_QPA_PLATFORM:-}" ] && command -v ldd >/dev/null 2>&1; then
+  QXCB="$(ls "$HERE"/usr/lib/python/lib/python3*/site-packages/PySide6/Qt/plugins/platforms/libqxcb.so 2>/dev/null | head -1)"
+  FALTA="$( [ -n "$QXCB" ] && ldd "$QXCB" 2>/dev/null | sed -n 's/^[[:space:]]*\([^ ]*\) => not found.*/\1/p' | tr '\n' ' ')"
+  if [ -n "$FALTA" ]; then
+    MSG="Sombrero File Search: faltam bibliotecas do sistema para abrir a janela (X11): $FALTA
+Instale-as pelo gerenciador de pacotes da sua distro. A linha de comando funciona sem elas: $(basename "${APPIMAGE:-$0}") --cli --help"
+    printf '%s\n' "$MSG" >&2
+    command -v notify-send >/dev/null 2>&1 && notify-send "Sombrero File Search" "$MSG" 2>/dev/null
+    exit 1
+  fi
+fi
 exec "$PY" "$APPDIR_LIB/lfs/app.py" "$@"
 APPRUN
 chmod 755 "$appdir/AppRun"

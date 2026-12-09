@@ -25,6 +25,9 @@
 # Depends é deliberadamente mínimo: python3. ripgrep e fd são Recommends porque
 # o motor tem fallback em Python puro (mais lento, mas correto) — declará-los
 # como Depends mentiria sobre o que o programa precisa para funcionar.
+# libxcb-cursor0 também é Recommends (1.5.1; antes Suggests): sem ela o Qt >= 6.5
+# não abre a GUI em X11, mas a CLI não precisa dela. Recommends o apt instala
+# por padrão, que é o que quase todo mundo quer, sem obrigar quem só usa a CLI.
 #
 # rga EMBUTIDO (28/09/2026, decisão do Rodrigo — "ele é multidistro"): o
 # ripgrep-all não existe no apt do Debian/Ubuntu/Mint, e com ele só em Suggests
@@ -309,8 +312,8 @@ Architecture: $ARCH
 Maintainer: Rodrigo Toledo <rrdtoledo@gmail.com>
 Installed-Size: $size_kb
 Depends: python3 (>= 3.10)
-Recommends: ripgrep, fd-find, poppler-utils, pandoc
-Suggests: python3-venv, libxcb-cursor0, libgl1
+Recommends: ripgrep, fd-find, poppler-utils, pandoc, libxcb-cursor0
+Suggests: python3-venv, libgl1
 Homepage: https://github.com/Thiopental1976/sombrero-file-search
 Description: broad file search by name and content
  Searches a whole filesystem by file name, by content, by boolean expression
