@@ -207,7 +207,7 @@ to search explicitly.
 
 | | when to use | GUI? |
 |---|---|---|
-| **AppImage** | any distro, nothing to install | yes — Python, PySide6, `rg` and `fd` bundled |
+| **AppImage** | any desktop distro with glibc ≥ 2.34 (Ubuntu 22.04, Debian 12, Fedora 35 or newer), nothing to install | yes — Python, PySide6, `rg` and `fd` bundled |
 | **.deb** | Debian/Ubuntu/Mint | needs PySide6 (`sombrero-file-search --setup-gui` builds a venv in your home) |
 | **install.sh** | any distro, installs into `~/.local`, no root, immutable distros included | yes |
 | **Windows (beta)** | Windows 10/11 x64: unzip and run `SombreroFileSearch.exe`, no administrator; steps in `README-Windows.txt` on the release | yes |

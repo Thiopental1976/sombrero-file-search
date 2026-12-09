@@ -211,7 +211,7 @@ buscar explicitamente.
 
 | | quando usar | GUI? |
 |---|---|---|
-| **AppImage** | qualquer distro, nada a instalar | sim — Python, PySide6, `rg` e `fd` embutidos |
+| **AppImage** | qualquer distro desktop com glibc ≥ 2.34 (Ubuntu 22.04, Debian 12, Fedora 35 ou mais novas), nada a instalar | sim — Python, PySide6, `rg` e `fd` embutidos |
 | **.deb** | Debian/Ubuntu/Mint | precisa do PySide6 (`sombrero-file-search --setup-gui` cria um venv no seu home) |
 | **install.sh** | qualquer distro, instala em `~/.local`, sem root, distros imutáveis incluídas | sim |
 | **Windows (beta)** | Windows 10/11 x64: descompactar e abrir o `SombreroFileSearch.exe`, sem administrador; passos no `README-Windows.txt` da release | sim |

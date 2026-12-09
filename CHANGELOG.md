@@ -8,6 +8,22 @@ Detailed rationale and measurements live in the commit messages and in
 
 ## [Unreleased]
 
+### Fixed
+- **AppImage: the window did not open on a fresh Linux Mint/Ubuntu.** Since Qt 6.5
+  the X11 plugin needs `libxcb-cursor.so.0`, which those systems do not install by
+  default; 1.5.0 crashed with "could not load the Qt platform plugin xcb" (the
+  command line worked). The AppImage now bundles the xcb-util libraries Qt links
+  directly (cursor, image, render-util, util, icccm, keysyms), taken from Ubuntu
+  22.04 and checked by sha256 against its signed index. The build fails if the X11
+  plugin has a missing library, and if one is ever missing at run time the
+  AppImage names it instead of crashing.
+
+### Changed
+- `.deb`: `libxcb-cursor0` moved from Suggests to Recommends, so apt installs it
+  by default; the command line still needs nothing but python3.
+- README/MANUAL: the AppImage row states its real floor (desktop distro with
+  glibc ≥ 2.34) instead of "any distro".
+
 ## [1.5.0] — 2026-10-29
 
 Several searches can now run at once without waiting for each other: each disk
