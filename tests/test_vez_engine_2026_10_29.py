@@ -23,7 +23,7 @@ def ok(cond, nome):
     print(("ok    " if cond else "FALHA ") + nome)
     if not cond: falhas.append(nome)
 
-DUR = {"/A": 1.0, "/B": 3.0, "/C": 0.1}
+DUR = {"/A": 1.0, "/B": 3.0, "/C": 0.3}   # 0.3: com 0.1 a 3ª busca (+0,1 s) começava no instante em que a 1ª terminava (Mira, 09/12)
 CHAVE = {"/A": ("disco", frozenset({"sda"})), "/B": ("disco", frozenset({"sdb"})),
          "/C": ("disco", frozenset({"nvme0n1"}))}
 def perfil(r):

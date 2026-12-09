@@ -290,7 +290,7 @@ esac
 # plugin wayland) e só se houver ldd; qualquer dúvida segue em frente.
 if [ -z "${WAYLAND_DISPLAY:-}" ] && [ -z "${QT_QPA_PLATFORM:-}" ] && command -v ldd >/dev/null 2>&1; then
   QXCB="$(ls "$HERE"/usr/lib/python/lib/python3*/site-packages/PySide6/Qt/plugins/platforms/libqxcb.so 2>/dev/null | head -1)"
-  FALTA="$( [ -n "$QXCB" ] && ldd "$QXCB" 2>/dev/null | sed -n 's/^[[:space:]]*\([^ ]*\) => not found.*/\1/p' | tr '\n' ' ')"
+  FALTA="$( [ -n "$QXCB" ] && ldd "$QXCB" 2>/dev/null | sed -n 's/^[[:space:]]*\([^ ]*\) => not found.*/\1/p' | sort -u | tr '\n' ' ')"
   if [ -n "$FALTA" ]; then
     MSG="Sombrero File Search: faltam bibliotecas do sistema para abrir a janela (X11): $FALTA
 Instale-as pelo gerenciador de pacotes da sua distro. A linha de comando funciona sem elas: $(basename "${APPIMAGE:-$0}") --cli --help"
