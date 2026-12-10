@@ -19,6 +19,13 @@ Detailed rationale and measurements live in the commit messages and in
   AppImage names it instead of crashing.
 
 ### Changed
+- **install.sh explains every missing dependency and asks first.** It lists what
+  the machine already has, then for each missing piece says what it is for, what
+  happens without it and how it would come in (a download into `~/.local` with no
+  password, or a system package that needs `sudo`, and why), and installs it only
+  if you say yes. Whatever you decline is summed up at the end with its effect and
+  the command to install it later. Without PySide6 the menu entry is not created
+  (it would open and fail); the `sfs` command line is ready either way.
 - `.deb`: `libxcb-cursor0` moved from Suggests to Recommends, so apt installs it
   by default; the command line still needs nothing but python3.
 - README/MANUAL: the AppImage row states its real floor (desktop distro with

@@ -145,10 +145,11 @@ pkg() {
   esac
 }
 
-sys_install() {   # sys_install <chave-logica> <binario-p/-checar>
+sys_install() {   # sys_install <chave-logica> <binario-p/-checar> [nome amigável]
   local key="$1" probe="$2" p; p="$(pkg "$key")"
   if has "$probe"; then ok "$probe já instalado"; return; fi
-  if [ -z "$PM" ]; then wn "sem gerenciador de pacotes conhecido — instale '$p' manualmente"; return; fi
+  if [ -z "$PM" ]; then wn "sem gerenciador de pacotes conhecido — instale '$p' manualmente ($(sem_de "$key") sem ele)"; return; fi
+  oferta "$key" "${3:-$p}" "$(via_pacote "$p")" n "${INSTALL#timeout * } $p" || return 0
   c "Instalando $p (via $PM)…"
   if $INSTALL "$p"; then ok "$p instalado"; else wn "falhou instalar $p — siga sem ele"; fi
 }
@@ -162,6 +163,82 @@ pkg_exists() {
     zypper) zypper -q info "$1" >/dev/null 2>&1;;
     *)      return 1;;
   esac
+}
+
+# -------------------------------------------------- explicar antes de instalar
+# 09/12/2026 (pedido do Rodrigo): "baixar as dependências faltantes caso o
+# usuário precise e concorde, sempre explicando o motivo e a função". Cada item
+# que FALTA é apresentado com: para que serve, o que acontece sem ele, e como
+# entra (download sem senha em ~/.local, ou pacote do sistema com sudo). Só
+# instala com o sim da pessoa; o que ela recusar sai no resumo final, com o
+# efeito e o comando para instalar depois.
+papel_de() {
+  case "$1" in
+    ripgrep) echo "lê o conteúdo dos arquivos em paralelo: é o motor da busca por texto";;
+    fd)      echo "percorre as pastas em paralelo: é o motor da busca por nome";;
+    poppler) echo "extrai o texto dos PDFs (pdftotext) para o modo documentos";;
+    rga)     echo "procura dentro de documentos: PDF, docx, epub, odt, zip";;
+    pandoc)  echo "converte docx, epub, odt e html em texto para o modo documentos";;
+    pyside6) echo "biblioteca da janela (Qt); a linha de comando (sfs) funciona sem ela";;
+    xcb)     echo "biblioteca do X11 que o Qt 6.5 ou mais novo exige para abrir a janela";;
+    gl)      echo "biblioteca gráfica (OpenGL) que o PySide6 carrega ao abrir";;
+    venv)    echo "ambiente Python isolado (ensurepip): instala o PySide6 sem mexer no Python do sistema";;
+  esac
+}
+sem_de() {
+  case "$1" in
+    ripgrep) echo "a busca por conteúdo usa um substituto em Python: mesmo resultado, bem mais devagar";;
+    fd)      echo "a busca por nome usa um substituto em Python: mesmo resultado, bem mais devagar";;
+    poppler) echo "o modo documentos não lê PDF";;
+    rga)     echo "o modo documentos (procurar dentro de PDF, docx, epub, zip) fica indisponível";;
+    pandoc)  echo "docx, epub e odt ficam de fora do modo documentos; PDF e zip continuam";;
+    pyside6) echo "a janela não abre; a busca continua pela linha de comando (sfs)";;
+    xcb)     echo "numa sessão X11 a janela não abre (\"could not load the Qt platform plugin xcb\"); no Wayland não faz falta";;
+    gl)      echo "o PySide6 não carrega e a janela não abre";;
+    venv)    echo "não dá para criar o ambiente do PySide6, e a janela não abre";;
+  esac
+}
+# como o item entra, dito em português claro (o sudo sempre com o porquê)
+via_pacote() { # via_pacote <pacote>
+  echo "pacote '$1' do sistema ($PM): pede a sua senha de administrador (sudo), porque instala fora da sua pasta pessoal"
+}
+via_download() { # via_download <tamanho aproximado>
+  echo "download do binário oficial (~$1) para ~/.local, sem senha e sem tocar no sistema"
+}
+
+RECUSADOS=()   # "nome|efeito|como instalar depois"
+# oferta <chave> <nome> <como> [padrao_sem_tty: y|n]  → 0 = instalar
+oferta() {
+  local key="$1" nome="$2" como="$3"
+  echo
+  printf "  \033[1m%s\033[0m não está instalado\n" "$nome"
+  printf "    para que serve: %s\n" "$(papel_de "$key")"
+  printf "    sem ele:        %s\n" "$(sem_de "$key")"
+  printf "    como entra:     %s\n" "$como"
+  if ask "Instalar $nome?" "${4:-y}"; then return 0; fi
+  RECUSADOS+=("$nome|$(sem_de "$key")|${5:-rode o instalador de novo e responda sim}")
+  wn "$nome: não instalado, a seu pedido"
+  return 1
+}
+
+# diagnóstico: o que já existe e o que falta, antes de qualquer pergunta
+diagnostico() {
+  c "O que o Sombrero File Search usa, nesta máquina:"
+  linha() { # linha <presente 0|1> <nome> <chave>
+    if [ "$1" = 1 ]; then printf "  \033[32m✓\033[0m %-14s %s\n" "$2" "$(papel_de "$3")"
+    else printf "  \033[33m·\033[0m %-14s %s  \033[33m(falta)\033[0m\n" "$2" "$(papel_de "$3")"; fi
+  }
+  local t
+  engine_present rg && t=1 || t=0; linha $t "ripgrep" ripgrep
+  { engine_present fd || has fdfind; } && t=1 || t=0; linha $t "fd" fd
+  has pdftotext && t=1 || t=0; linha $t "pdftotext" poppler
+  engine_present rga && t=1 || t=0; linha $t "ripgrep-all" rga
+  engine_present pandoc && t=1 || t=0; linha $t "pandoc" pandoc
+  { python3 -c "import PySide6" >/dev/null 2>&1 \
+    || { [ -x "$PREFIX/venv/bin/python" ] && "$PREFIX/venv/bin/python" -c "import PySide6" >/dev/null 2>&1; }; } \
+    && t=1 || t=0; linha $t "PySide6" pyside6
+  echo "  Para cada item que falta eu explico para que serve e pergunto antes de instalar."
+  echo "  O app em si vai para ~/.local, sem senha."
 }
 
 # -------------------------------------------------- binário estático (rga/pandoc)
@@ -200,16 +277,18 @@ install_static_engines() {
   local rgv="15.2.0" fdv="v10.4.2"
   if [ "$ARCH" != "x86_64" ]; then
     wn "rg/fd: binário pronto só p/ x86_64 (seu: $ARCH) — usando o gerenciador de pacotes."
-    sys_install ripgrep rg
-    sys_install fd "$(has fdfind && echo fdfind || echo fd)"
+    sys_install ripgrep rg "ripgrep (rg)"
+    sys_install fd "$(has fdfind && echo fdfind || echo fd)" "fd"
     return
   fi
-  if engine_present rg; then ok "rg já presente"; else
+  if engine_present rg; then ok "rg já presente"
+  elif oferta ripgrep "ripgrep (rg)" "$(via_download "2 MB")"; then
     c "Baixando rg $rgv (binário estático, sem root)…"
     dl_tar "https://github.com/BurntSushi/ripgrep/releases/download/$rgv/ripgrep-$rgv-x86_64-unknown-linux-musl.tar.gz" rg \
       && ok "rg instalado" || wn "download do rg falhou — busca de conteúdo cai no fallback Python"
   fi
-  if engine_present fd; then ok "fd já presente"; else
+  if engine_present fd; then ok "fd já presente"
+  elif oferta fd "fd" "$(via_download "1 MB")"; then
     c "Baixando fd $fdv (binário estático, sem root)…"
     dl_tar "https://github.com/sharkdp/fd/releases/download/$fdv/fd-$fdv-x86_64-unknown-linux-musl.tar.gz" fd \
       && ok "fd instalado" || wn "download do fd falhou — busca por nome cai no fallback Python"
@@ -229,8 +308,9 @@ install_rga() {
   if engine_present rga; then ok "rga já presente"; return; fi
   if [ "$ARCH" != "x86_64" ]; then
     wn "rga: binário pronto só p/ x86_64 (seu: $ARCH). Instale 'ripgrep-all' pelo gerenciador."
-    sys_install ripgrep-all rga; return
+    sys_install rga rga "ripgrep-all (rga)"; return
   fi
+  oferta rga "ripgrep-all (rga)" "$(via_download "10 MB"), conferido por sha256" || return 0
   local v="v0.10.10"   # manter em sincronia com packaging/build_deb.sh e build_appimage.sh
   local url="https://github.com/phiresky/ripgrep-all/releases/download/$v/ripgrep_all-$v-x86_64-unknown-linux-musl.tar.gz"
   # sha256 fixado (28/09/2026): o mesmo que os pacotes conferem — um tarball
@@ -259,6 +339,7 @@ install_pandoc() {
   if engine_present pandoc; then ok "pandoc já presente"; return; fi
   local amd; case "$ARCH" in x86_64) amd=amd64;; aarch64|arm64) amd=arm64;; *) amd="";; esac
   if [ -z "$amd" ]; then wn "pandoc: arquitetura $ARCH sem binário pronto — docx/epub ficam de fora"; return; fi
+  oferta pandoc "pandoc" "$(via_download "35 MB")" || return 0
   local v="3.10"
   local url="https://github.com/jgm/pandoc/releases/download/$v/pandoc-$v-linux-$amd.tar.gz"
   c "Baixando pandoc $v (estático, p/ docx/epub/odt)…"
@@ -300,6 +381,11 @@ ensure_qt_xcb() {
     dnf|pacman) p=xcb-util-cursor;;
     *)          p=libxcb-cursor0;;      # apt/zypper
   esac
+  if [ -n "${WAYLAND_DISPLAY:-}" ] && [ -z "${DISPLAY:-}" ]; then
+    wn "libxcb-cursor ausente — sessão Wayland pura não precisa dela; se um dia usar X11, instale '$p'"
+    return 0
+  fi
+  oferta xcb "libxcb-cursor" "$(via_pacote "$p")" n "${INSTALL#timeout * } $p" || return 1
   c "Instalando $p (plugin xcb do Qt p/ a GUI)…"
   if $INSTALL "$p"; then ok "$p instalado"; else wn "falhou instalar $p — a GUI pode não abrir em X11"; fi
 }
@@ -320,6 +406,7 @@ ensure_qt_gl() {
     zypper) p=Mesa-libGL1;;
     *)      p=libgl1;;               # apt
   esac
+  oferta gl "libGL" "$(via_pacote "$p")" n "${INSTALL#timeout * } $p" || return 1
   c "Instalando $p (libGL p/ o PySide6 da GUI)…"
   if $INSTALL "$p"; then ok "$p instalado"; else wn "falhou instalar $p — a GUI pode não abrir"; fi
 }
@@ -334,6 +421,7 @@ ensure_venv_pkg() {
     wn "ensurepip ausente e sem gerenciador de pacotes — instale o venv da sua distro"; return 1
   fi
   local pv; pv="$(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])' 2>/dev/null || true)"
+  oferta venv "python${pv}-venv" "$(via_pacote "python${pv:-3}-venv")" n "${INSTALL#timeout * } python${pv:-3}-venv" || return 1
   c "Instalando suporte a venv (ensurepip ausente)…"
   local p                                  # $pv já vem como "3.12" -> python3.12-venv
   for p in ${pv:+"python$pv-venv"} python3-venv; do
@@ -354,22 +442,35 @@ setup_python() {
   # (recusa no prompt ≠ pacote inexistente: cada caso tem sua mensagem)
   if [ -n "$PM" ] && ! pkg_exists "$(pkg pyside6)"; then
     wn "$(pkg pyside6) não existe no repositório desta distro — usando venv."
-  elif [ -n "$PM" ] && ask "Instalar PySide6 pelo gerenciador ($(pkg pyside6))?" n; then
-    $INSTALL "$(pkg pyside6)" || true
-    if python3 -c "import PySide6" >/dev/null 2>&1; then
-      PYBIN="$(command -v python3)"; ok "PySide6 do sistema OK"; return
+  elif [ -n "$PM" ]; then
+    if oferta pyside6 "PySide6 (pela distro)" \
+         "$(via_pacote "$(pkg pyside6)"); se recusar, ofereço o download em ambiente próprio, sem senha" n; then
+      $INSTALL "$(pkg pyside6)" || true
+      if python3 -c "import PySide6" >/dev/null 2>&1; then
+        PYBIN="$(command -v python3)"; ok "PySide6 do sistema OK"; return
+      fi
+      wn "PySide6 do sistema não ficou disponível — caindo para venv."
+    else
+      unset 'RECUSADOS[${#RECUSADOS[@]}-1]'   # ainda há a oferta do venv logo abaixo
     fi
-    wn "PySide6 do sistema não ficou disponível — caindo para venv."
   fi
-  ensure_qt_xcb || true            # PySide6 do pip: garante o xcb do sistema (GUI)
-  ensure_qt_gl || true             # ... e a libGL, que o import do PySide6 exige
   # venv anterior que já funciona: reaproveita (re-rodar o instalador não deve
   # rebaixar ~250 MB de PySide6 à toa)
   if [ -x "$PREFIX/venv/bin/python" ] && "$PREFIX/venv/bin/python" -c "import PySide6" >/dev/null 2>&1; then
+    ensure_qt_xcb || true; ensure_qt_gl || true
     PYBIN="$PREFIX/venv/bin/python"; ok "venv com PySide6 já existe — reaproveitado"; return
   fi
+  if ! oferta pyside6 "PySide6" "download pelo pip (~100 MB) para um ambiente Python próprio em $PREFIX/venv, sem senha e sem tocar no Python do sistema" y; then
+    PYBIN="$(command -v python3)"; return 0
+  fi
+  ensure_qt_xcb || true            # PySide6 do pip: garante o xcb do sistema (GUI)
+  ensure_qt_gl || true             # ... e a libGL, que o import do PySide6 exige
   c "Criando ambiente próprio (venv) com PySide6…"
-  ensure_venv_pkg || true          # se falhar, o venv abaixo dirá o porquê
+  ensure_venv_pkg || true
+  if ! python3 -c "import ensurepip" >/dev/null 2>&1; then
+    wn "sem o suporte a venv não dá para instalar o PySide6: a janela fica indisponível, a linha de comando (sfs) funciona"
+    PYBIN="$(command -v python3)"; return 0
+  fi
   rm -rf "$PREFIX/venv"            # só aqui: venv ausente ou quebrado (ex.: sem ensurepip)
   python3 -m venv "$PREFIX/venv"
   "$PREFIX/venv/bin/pip" install --upgrade pip >/dev/null
@@ -380,6 +481,8 @@ setup_python() {
 
 # -------------------------------------------------- copiar app + lançadores
 install_app() {
+  local gui=1
+  "$PYBIN" -c "import PySide6" >/dev/null 2>&1 || gui=0
   mkdir -p "$PREFIX/lfs" "$PREFIX/assets" "$BIN" "$APPDIR"
   cp -f "$SRC/lfs/"*.py "$PREFIX/lfs/"
   cp -f "$SRC/assets/"* "$PREFIX/assets/" 2>/dev/null || true
@@ -439,6 +542,11 @@ EOF
   done
   [ -f "$SRC/assets/icon.svg" ] && { mkdir -p "$ICONS/scalable/apps"; cp -f "$SRC/assets/icon.svg" "$ICONS/scalable/apps/$APP.svg"; }
 
+  if [ "$gui" = 0 ]; then
+    rm -f "$APPDIR/$APP.desktop" "$BIN/$APP"
+    wn "sem PySide6: atalho de menu e lançador da janela NÃO criados (abririam e falhariam); a CLI 'sfs' está pronta"
+    return 0
+  fi
   cat > "$APPDIR/$APP.desktop" <<EOF
 [Desktop Entry]
 Type=Application
@@ -457,25 +565,6 @@ EOF
   ok "atalho de menu instalado (Sombrero File Search)"
 }
 
-# mostra o plano de dependências (nome de pacote resolvido p/ ESTA distro) e pede OK
-plan_and_confirm() {
-  c "Dependências do projeto (para $PM):"
-  printf "  %-16s %-22s %s\n" "COMPONENTE" "PACOTE ($PM)" "PAPEL"
-  printf "  %-16s %-22s %s\n" "ripgrep"     "$(pkg ripgrep)" "busca de conteúdo"
-  printf "  %-16s %-22s %s\n" "fd"          "$(pkg fd)"      "busca por nome"
-  printf "  %-16s %-22s %s\n" "poppler"     "$(pkg poppler)" "texto de PDF (opcional)"
-  printf "  %-16s %-22s %s\n" "pandoc"      "$(pkg pandoc)"  "docx/epub/odt (opcional)"
-  printf "  %-16s %-22s %s\n" "ripgrep-all" "$(pkg rga)"     "buscar dentro de documentos"
-  printf "  %-16s %-22s %s\n" "PySide6"     "$(pkg pyside6)" "interface gráfica (ou venv)"
-  echo "  (rga/pandoc: se o repositório não tiver, baixo o binário estático. App vai em ~/.local, sem root.)"
-  echo
-  if ! ask "Instalar/verificar essas dependências agora?"; then
-    wn "Instalação de dependências pulada a pedido. O app será copiado, mas pode faltar motor."
-    return 1
-  fi
-  return 0
-}
-
 # ============================================================ fluxo
 c "== Sombrero File Search — instalador =="
 echo "  destino: $PREFIX"
@@ -485,7 +574,7 @@ echo
 
 DEPS_OK=1
 if [ "$APP_ONLY" = 1 ]; then DEPS_OK=0; ok "--app-only: dependências não são tocadas"
-else plan_and_confirm || DEPS_OK=0; fi
+else diagnostico; fi
 echo
 
 if [ "$DEPS_OK" = 1 ]; then
@@ -507,7 +596,15 @@ echo
 c "[5/5] Instalando o aplicativo"
 install_app
 echo
+if [ "${#RECUSADOS[@]}" -gt 0 ]; then
+  c "Ficaram de fora, a seu pedido:"
+  for r in "${RECUSADOS[@]}"; do
+    IFS='|' read -r n e d <<<"$r"
+    printf "  · %s — %s\n      para instalar depois: %s\n" "$n" "$e" "$d"
+  done
+  echo
+fi
 c "== Pronto! =="
-echo "  GUI : abra 'Sombrero File Search' no menu, ou rode:  $APP"
+[ -x "$BIN/$APP" ] && echo "  GUI : abra 'Sombrero File Search' no menu, ou rode:  $APP"
 echo "  CLI : sfs ~/pasta -c \"texto\"   |   sfs ~/docs -n '*.pdf' -c laudo --docs   (alias: lfs)"
 case ":$PATH:" in *":$BIN:"*) : ;; *) wn "adicione ao PATH:  export PATH=\"$BIN:\$PATH\"";; esac
