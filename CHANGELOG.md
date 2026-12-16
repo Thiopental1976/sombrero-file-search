@@ -8,6 +8,12 @@ Detailed rationale and measurements live in the commit messages and in
 
 ## [Unreleased]
 
+## [1.5.1] — 2026-12-16
+
+The AppImage window now opens on a fresh Linux Mint/Ubuntu, and four cases where a
+search could end as "complete" with something unread, or hold up a disk, are
+closed.
+
 ### Fixed
 - **AppImage: the window did not open on a fresh Linux Mint/Ubuntu.** Since Qt 6.5
   the X11 plugin needs `libxcb-cursor.so.0`, which those systems do not install by
@@ -17,6 +23,19 @@ Detailed rationale and measurements live in the commit messages and in
   22.04 and checked by sha256 against its signed index. The build fails if the X11
   plugin has a missing library, and if one is ever missing at run time the
   AppImage names it instead of crashing.
+- **AppImage: digits and `*` were missing from the whole window** on systems without
+  the Inter, Ubuntu or Noto Sans fonts (the version read "v . ."). The bundled
+  emoji font has blank digits and came before the system font; the system font
+  now comes first.
+- **A search could end as complete with folders it had not read.** One path with a
+  legacy (non-UTF-8) byte in the engine's error output made every denied folder
+  of that process go uncounted; and once the list of problems was full (200
+  entries), a later serious error was dropped. Both are now reported.
+- **A disk could stay blocked for later searches** when a waiting search ended in
+  an unexpected way. Any exit now gives up its place in line.
+- **Cancel could stop responding on a disk that stopped answering.** The progress
+  display no longer shares a thread with Cancel, and no longer touches the disk
+  to tell a file from a folder.
 
 ### Changed
 - **install.sh explains every missing dependency and asks first.** It lists what
