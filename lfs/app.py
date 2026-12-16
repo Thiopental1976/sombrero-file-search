@@ -21,8 +21,8 @@ from urllib.parse import quote
 from PySide6.QtCore import (Qt, QThread, Signal, QAbstractTableModel, QModelIndex,
                             QUrl, QTimer, QSortFilterProxyModel, QRect, QSize,
                             QByteArray, QMimeData, QEvent, QObject, QPointF)
-from PySide6.QtGui import (QColor, QDesktopServices, QFont, QFontDatabase, QGuiApplication,
-                           QIcon, QImageReader, QPixmap, QKeySequence, QShortcut,
+from PySide6.QtGui import (QColor, QDesktopServices, QFont, QFontDatabase, QFontInfo,
+                           QGuiApplication, QIcon, QImageReader, QPixmap, QKeySequence, QShortcut,
                            QTextCharFormat, QTextCursor, QTextDocument, QTextLayout,
                            QPainter, QPalette)
 from PySide6.QtWidgets import (
@@ -147,7 +147,7 @@ def _mono() -> QFont:
     if engine.plat.IS_WIN:
         f.setFamilies(["Consolas", "Cascadia Mono", f.family()])
     else:
-        f.setFamilies([f.family(), *EMOJI_FAMILIES])
+        f.setFamilies([*_familia_real(f), *EMOJI_FAMILIES])
     return f
 
 
@@ -161,6 +161,22 @@ def _mono() -> QFont:
 # dela trocaria a do sistema pela nossa.
 EMOJI_FAMILIES = () if engine.plat.IS_WIN else ("Twemoji", "Twemoji Mozilla")
 EMOJI_FONT_FILE = "TwemojiMozilla.ttf"
+
+
+def _familia_real(f: QFont) -> list:
+    """O nome da fonte de TEXTO que o sistema usa de fato no lugar de `f`, para
+    entrar na lista ANTES da de emoji.
+
+    A Twemoji também tem 0-9, * e # (a base das teclas 1️⃣ *️⃣ #️⃣), em branco. Numa
+    máquina sem Inter, Segoe UI, Ubuntu nem Noto Sans ela era a primeira da lista
+    a existir, e os números e o asterisco sumiam da janela inteira: "v . ." no
+    lugar de "v1.5.1" (16/12/2026, AppImage num Ubuntu só com a DejaVu). O nome
+    vem resolvido pelo QFontInfo porque "Sans Serif" é apelido, não fonte."""
+    fams = []
+    for nome in (QFontInfo(f).family(), f.family()):
+        if nome and nome not in fams and "emoji" not in nome.lower():
+            fams.append(nome)
+    return fams
 
 
 def load_bundled_emoji_font() -> bool:
@@ -880,7 +896,10 @@ def _setas_spinbox(pal: dict) -> tuple:
 
 
 def build_style(pal: dict) -> str:
-    emoji = "".join(f'"{f}", ' for f in EMOJI_FAMILIES)
+    # a fonte do sistema ANTES da de emoji: ver _familia_real
+    texto = [] if engine.plat.IS_WIN else _familia_real(
+        QFontDatabase.systemFont(QFontDatabase.GeneralFont))
+    emoji = "".join(f'"{f}", ' for f in (*texto, *EMOJI_FAMILIES))
     cima, baixo = _setas_spinbox(pal)
     return _STYLE_TMPL.format(emoji=emoji, seta_cima=cima, seta_baixo=baixo, **pal)
 
